@@ -300,6 +300,8 @@ var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyBDNTtkJZHRnnaSTI7uSX
   var HR_FORMULAS = {"Доля критических ролей, закрытых к сроку потребности":"Критические вакансии, закрытые не позднее согласованной даты / все критические вакансии, срок по которым наступил × 100%. Перечень ролей и даты утверждаются заранее.","Укомплектованность команд по плану":"Занятые плановые позиции, срок открытия которых наступил / все такие позиции × 100%. Считать по каждой функции и по компании.","Выручка на одного сотрудника компании":"Выручка за период / среднесписочная численность за тот же период. В течение года сравнивать с аналогичным периодом 2026 года.","Доля приоритетных функций с утверждённым расчётом нагрузки и численности":"Функции с утверждёнными объёмом работ, нормативом трудозатрат и расчётом численности / все функции в согласованном перечне × 100%.","Взвешенная доля функциональных KPI в красной зоне":"Сумма весов KPI с критическим отклонением / сумма весов всех утверждённых KPI × 100%. Веса и пороги отклонения утвердить заранее.","Приоритетные процессы с внедрённой автоматизацией и подтверждённым результатом":"Засчитывать процесс после запуска нового порядка работы, его регулярного использования и замера результата «до/после».","Снижение трудоёмкости или времени цикла выбранных процессов":"Для каждого процесса заранее выбрать один показатель: человеко-часы на операцию или время от старта до результата. (Значение до − значение после) / значение до × 100%."};
   var filter = {};
   (params.get('f')||'').split(',').filter(String).forEach(function(f){filter[f]=true;});
+  function syncInitiativeDept(){ var chosen=Object.keys(filter), dept=chosen.length===1?(NAMES[chosen[0]]||chosen[0]):''; initiativeFilter=INITIATIVES.some(function(r){return r[0]===dept;})?dept:''; initiativeGoal='all'; initiativeGrouping='departments'; }
+  syncInitiativeDept();
   function filterOn(){return Object.keys(filter).length>0;}
   function visible(it){return editing || !filterOn() || !!filter[it.fn];}
   function fnList(){
@@ -521,7 +523,7 @@ var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyBDNTtkJZHRnnaSTI7uSX
     if(act==='initiative-all'){ initiativeGoal='all'; render(); return; }
     if(act==='initiative-fn'){ initiativeFilter=b.dataset.dept; initiativeGoal='all'; initiativeGrouping='departments'; render(); return; }
     if(act==='fn'){ var f=b.dataset.fn; if(filter[f]) delete filter[f]; else filter[f]=true; openFiltered(); syncUrl(); render(); return; }
-    if(act==='view'){ view=b.dataset.v; syncUrl(); render(); window.scrollTo(0,0); return; }
+    if(act==='view'){ view=b.dataset.v; if(view==='initiatives') syncInitiativeDept(); syncUrl(); render(); window.scrollTo(0,0); return; }
     if(act==='fn-reset'){ filter={}; openSet={}; syncUrl(); render(); return; }
     if(act==='toggle'){ openSet[path]=!openSet[path]; render(); return; }
     if(act==='del'){ var ks=path.split('.'), idx=+ks.pop(); getPath(ks.join('.')).splice(idx,1); dirty=true; render(); return; }
