@@ -420,7 +420,7 @@ var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyBDNTtkJZHRnnaSTI7uSX
       h+='<button class="im-goal" data-act="initiative-goal" data-goal="'+n+'" aria-pressed="'+(initiativeGoal===n)+'"><small>'+ (i===4?'Нужно согласовать':'Цель '+n)+'</small><strong>'+esc(title)+'</strong><span>'+esc(departments.join(' · ')||'Нет предложений в исходнике')+'</span></button>';
     });
     h+='</nav><div class="im-tools" role="group" aria-label="Группировка инициатив"><span>Показать</span><button data-act="initiative-group" data-group="departments" aria-pressed="'+(initiativeGrouping==='departments')+'">По подразделениям</button><button data-act="initiative-group" data-group="goals" aria-pressed="'+(initiativeGrouping==='goals')+'">По целям</button><button data-act="initiative-all" aria-pressed="'+(initiativeGoal==='all')+'">Все цели</button></div><div class="im-tools" role="group" aria-label="Инициативы по отделам"><span>Отдел</span>';
-    ['Все','Внедрение','ИИ','Разработка','Продукт','HR'].forEach(function(fn,i){var value=i?fn:'';h+='<button data-act="initiative-fn" data-dept="'+esc(value)+'" aria-pressed="'+(initiativeFilter===value)+'">'+esc(fn)+'</button>';});
+    ['Все функции','Внедрение','ИИ','Разработка','Продукт','HR'].forEach(function(fn,i){var value=i?fn:'';h+='<button data-act="initiative-fn" data-dept="'+esc(value)+'" aria-pressed="'+(initiativeFilter===value)+'">'+esc(fn)+'</button>';});
     h+='</div>';
     var selected=INITIATIVES.filter(function(r){return belongs(r,initiativeGoal)&&(!initiativeFilter||r[0]===initiativeFilter);});
     var proposals=selected.filter(function(r){return r[5]!=='Инициативы пока не описаны';}),gaps=selected.filter(function(r){return r[5]==='Инициативы пока не описаны';});
