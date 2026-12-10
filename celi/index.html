@@ -120,6 +120,11 @@ table.ref tr.fn-start td{border-top:1.5px solid var(--fg)}
 table.ref [data-path]:empty::before{content:'—';color:var(--muted);font-weight:500}
 .editing table.ref td.u-c [data-path],.editing table.ref td.v-c [data-path]{display:inline-block;min-width:70px}
 .editing table.ref td.v-c{background:rgba(127,127,127,.08)}
+table.ref td.g-c .add{display:block;margin-top:6px;white-space:nowrap}
+table.ref td.act-c{width:26px;text-align:center}
+table.ref td.act-c .del{display:inline-block}
+table.ref td.y-c select{font:inherit;font-size:11px;font-weight:800;color:var(--fg);background:var(--bg);border:1px solid var(--line);padding:2px}
+table.ref td.kpi-empty{color:var(--muted);font-style:italic}
 .draft{border:1px solid var(--muted);color:var(--muted);font-size:9px;font-weight:700;padding:0 3px;margin-left:3px;white-space:nowrap}
 
 /* Initiatives: compact goal navigation and expandable proposal rows. */
@@ -353,7 +358,7 @@ var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyBDNTtkJZHRnnaSTI7uSX
   function allOpen(){var a=kpiPaths();return a.length>0&&a.every(function(p){return openSet[p];});}
   function counts(){
     var v=0,g=0,k=0;
-    if(filterOn() && !editing){
+    if(filterOn() && (!editing || view==='kpi')){
       state.goals.forEach(function(goal){goal.vectors.forEach(function(vec){var hit=false;vec.items.forEach(function(it){if(!it.kind&&filter[it.fn]){g++;hit=true;k+=(it.kpi||[]).length;}});if(hit)v++;});});
       function pl(n,a,b,c){var m=n%10,mm=n%100;return n+' '+(m===1&&mm!==11?a:(m>=2&&m<=4&&(mm<12||mm>14)?b:c));}
       return 'выбрано: '+pl(g,'цель','цели','целей')+' · '+pl(v,'вектор','вектора','векторов')+' · '+k+' KPI';
@@ -387,29 +392,40 @@ var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyBDNTtkJZHRnnaSTI7uSX
   function refTable(){
     var order=fnList().map(function(x){return x.fn;}), rows={};
     eachItem(function(it,p){
-      if(it.kind || !it.kpi || !it.kpi.length || !visible(it)) return;
+      if(it.kind || (filterOn() && !filter[it.fn]) || (!editing && (!it.kpi || !it.kpi.length))) return;
       var code=p.split('.'), g=state.goals[+code[1]], v=g.vectors[+code[3]];
       (rows[it.fn]=rows[it.fn]||[]).push({it:it,p:p,code:v.code});
     });
-    var h='<div class="tbl-wrap"><table class="ref"><thead><tr><th>Подразделение</th><th>Цель подразделения</th><th title="Р — результирующий, О — опережающий">Р/О</th><th>Показатель</th><th>Ед. изм.</th><th>Норматив</th></tr></thead><tbody>', any=false;
+    var h='<div class="tbl-wrap"><table class="ref"><thead><tr><th>Подразделение</th><th>Цель подразделения</th><th title="Р — результирующий, О — опережающий">Р/О</th><th>Показатель</th><th>Ед. изм.</th><th>Норматив</th>'+(editing?'<th>Действия</th>':'')+'</tr></thead><tbody>', any=false;
     order.forEach(function(fn){
       var list=rows[fn]; if(!list) return; any=true;
-      var total=list.reduce(function(a,r){return a+r.it.kpi.length;},0), first=true;
+      var total=list.reduce(function(a,r){return a+Math.max(1,(r.it.kpi||[]).length);},0), first=true;
       list.forEach(function(r){
+        var count=(r.it.kpi||[]).length;
+        var goalCell='<td class="g-c" rowspan="'+Math.max(1,count)+'"><span class="code">'+esc(r.code)+'</span>'+esc(r.it.t)+(editing?'<button class="add" data-act="addk" data-path="'+r.p+'">+ KPI</button>':'')+'</td>';
+        if(!count){
+          h+='<tr'+(first?' class="fn-start"':'')+'>';
+          if(first) h+='<td class="fn-c" rowspan="'+total+'">'+esc(NAMES[fn]||fn)+'<small>'+esc(fn)+'</small></td>';
+          h+=goalCell+'<td></td><td class="kpi-empty">Показатель не задан</td><td></td><td></td>'+(editing?'<td></td>':'')+'</tr>';
+          first=false;
+          return;
+        }
         r.it.kpi.forEach(function(k,ki){
           var kp=r.p+'.kpi.'+ki;
           h+='<tr'+(first?' class="fn-start"':'')+'>';
           if(first) h+='<td class="fn-c" rowspan="'+total+'">'+esc(NAMES[fn]||fn)+'<small>'+esc(fn)+'</small></td>';
-          if(ki===0) h+='<td class="g-c" rowspan="'+r.it.kpi.length+'"><span class="code">'+esc(r.code)+'</span>'+esc(r.it.t)+'</td>';
-          h+='<td class="y-c">'+esc(k.y)+'</td><td>'+ed(kp+'.n',k.n)+'</td><td class="u-c">'+ed(kp+'.u',k.u||'')+'</td><td class="v-c">'+ed(kp+'.norm',k.norm||'')+'</td></tr>';
+          if(ki===0) h+=goalCell;
+          h+='<td class="y-c">'+(editing?'<select data-kpi-type="'+kp+'.y" aria-label="Тип KPI"><option value="Р"'+(k.y==='Р'?' selected':'')+'>Р</option><option value="О"'+(k.y==='О'?' selected':'')+'>О</option></select>':esc(k.y))+'</td>';
+          h+='<td>'+ed(kp+'.n',k.n)+'</td><td class="u-c">'+ed(kp+'.u',k.u||'')+'</td><td class="v-c">'+ed(kp+'.norm',k.norm||'')+'</td>';
+          if(editing) h+='<td class="act-c"><button class="del" data-act="del" data-path="'+kp+'" aria-label="Удалить KPI">×</button></td>';
+          h+='</tr>';
           first=false;
         });
       });
     });
     h+='</tbody></table></div>';
-    return any ? h : '<div class="empty">У выбранных функций нет KPI</div>';
+    return any ? h : '<div class="empty">У выбранных функций нет целей для KPI</div>';
   }
-
 
   function initiativesMap(){
     var titles=['Выручка','Исполнение контрактов','Надёжность сервиса','Устойчивость компании','Без привязки'];
@@ -448,10 +464,10 @@ var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyBDNTtkJZHRnnaSTI7uSX
     if(view==='initiatives'){ h += initiativesMap(); root.innerHTML=h; root.classList.remove('editing'); return; }
     h += '<div class="bar">';
     if(view==='tree' && !editing && kpiPaths().length) h += '<button id="b-all" aria-pressed="'+(allOpen()?'true':'false')+'">'+(allOpen()?'Свернуть все KPI':'Раскрыть все KPI')+'</button>';
-    if(canEdit && !editing) h += '<button id="b-edit">Редактировать</button>';
-    if(editing) h += '<button class="primary" id="b-save">Сохранить для всех</button><button id="b-cancel">Отменить</button><span class="status">'+(view==='kpi'?'Нажмите на показатель, ед. изм. или норматив, чтобы изменить.':'Нажмите на текст, чтобы изменить. «+ цель» и «+ KPI» добавляют строку, × удаляет. Тип KPI: Р или О. Ед. изм. и норматив — во вкладке «Справочник KPI».')+'</span>';
+    if((canEdit || view==='kpi') && !editing) h += '<button id="b-edit">'+(canEdit?'Редактировать':'Войти для правок')+'</button>';
+    if(editing) h += '<button class="primary" id="b-save">Сохранить для всех</button><button id="b-cancel">Отменить</button><span class="status">'+(view==='kpi'?'Меняйте тип, показатель, ед. изм. и норматив. KPI можно добавить или удалить.':'Нажмите на текст, чтобы изменить. «+ цель» и «+ KPI» добавляют строку, × удаляет. Тип KPI: Р или О. Ед. изм. и норматив — во вкладке «Справочник KPI».')+'</span>';
     h += '<span class="status" id="msg">'+esc(note)+'</span></div>';
-    if(!editing){
+    if(!editing || view==='kpi'){
       h += '<div class="filters" role="group" aria-label="Фильтр по функциям"><span class="lvl">Функция</span>';
       fnList().forEach(function(x){ h += '<button class="chip" data-act="fn" data-fn="'+esc(x.fn)+'" aria-pressed="'+(filter[x.fn]?'true':'false')+'" title="'+esc(NAMES[x.fn]||x.fn)+'">'+esc(NAMES[x.fn]||x.fn)+'<span class="c">'+x.n+'</span></button>'; });
       if(filterOn()) h += '<button class="chip reset" data-act="fn-reset">Все функции</button>';
@@ -494,6 +510,9 @@ var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyBDNTtkJZHRnnaSTI7uSX
     var el = e.target.closest('[data-path]');
     if(el && el.isContentEditable){ setPath(el.dataset.path, el.textContent.replace(/\s+/g,' ').trim()); dirty=true; }
   });
+  root.addEventListener('change', function(e){
+    if(e.target.matches('[data-kpi-type]')){setPath(e.target.dataset.kpiType,e.target.value);dirty=true;}
+  });
   root.addEventListener('keydown', function(e){
     if(e.key==='Enter' && e.target.isContentEditable){ e.preventDefault(); e.target.blur(); }
   });
@@ -512,7 +531,17 @@ var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyBDNTtkJZHRnnaSTI7uSX
       return;
     }
     if(b.id==='b-all'){ var on=!allOpen(); openSet={}; if(on) kpiPaths().forEach(function(p){openSet[p]=true;}); render(); return; }
-    if(b.id==='b-edit'){ editing=true; note=''; render(); return; }
+    if(b.id==='b-edit'){
+      if(!canEdit){
+        var entered=window.prompt('Введите ключ редактирования дерева целей');
+        if(!entered) return;
+        key=entered.trim();
+        if(!key) return;
+        try{localStorage.setItem('ksky-celi-key',key);}catch(e){}
+        canEdit=true;
+      }
+      editing=true; note=''; render(); return;
+    }
     if(b.id==='b-cancel'){ state=clone(saved); editing=false; dirty=false; note=''; render(); return; }
     if(b.id==='b-save'){ save(); return; }
     var act=b.dataset.act, path=b.dataset.path;
@@ -560,7 +589,7 @@ var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyBDNTtkJZHRnnaSTI7uSX
         busy=false;
         if(res.ok){ apply(res.data); editing=false; dirty=false; note='Сохранено. Правки видят все, кто откроет ссылку.'; render(); return; }
         if(res.error==='conflict'){ apply(res.data); editing=false; dirty=false; note='Пока вы правили, кто-то сохранил свою версию. Показана она — внесите правку ещё раз.'; render(); return; }
-        if(res.error==='bad_key'){ try{localStorage.removeItem('ksky-celi-key');}catch(e){} canEdit=false; editing=false; note='Эта ссылка только для просмотра. Правки не сохранены.'; render(); return; }
+        if(res.error==='bad_key'){ try{localStorage.removeItem('ksky-celi-key');}catch(e){} key=''; canEdit=false; editing=false; note='Ключ не подошёл. Правки не сохранены.'; render(); return; }
         msg('Не сохранилось. Попробуйте ещё раз через минуту.');
       })
       .catch(function(){ busy=false; msg('Нет связи с таблицей. Правки на странице, попробуйте сохранить ещё раз.'); });
