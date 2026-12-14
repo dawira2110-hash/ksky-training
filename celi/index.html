@@ -292,8 +292,8 @@ var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyBDNTtkJZHRnnaSTI7uSX
   var root = document.getElementById('root');
   var note = '';
   var openSet = {};
-  var REVENUE = {total:'430 млн ₽', growth:'≈ +30% к 2026', note:'план Павла Серякова; по фарме и новым направлениям возможен пересмотр',
-    rows:[['290 млн','Регионы ТП (действующие)'],['≈ 90 млн','Новые регионы, ≈ 10 шт.'],['≈ 30 млн','Коммерческая и промышленная медицина'],['≈ 10 млн','Фарма'],['≈ 10 млн','B2G прочее']]};
+  var REVENUE = {total:'425 млн ₽', growth:'≈ +30% к 2026', note:'план по направлениям на 2027 год',
+    rows:[['290 млн','Регионы ТП (действующие)'],['90 млн','Новые регионы, 14 шт.'],['10 млн','B2G прочее'],['25 млн','Коммерческая и промышленная медицина'],['10 млн','Фарма']]};
   var NAMES = {'КД':'Коммерция','РП':'Реализация и РП','Вн':'Внедрение','Разр':'Разработка','ИИ':'ИИ','Прод':'Продукт','DevOps':'DevOps','ИБ':'ИБ','МедЭ':'Медэкспертиза','Юр':'Юристы','Фин':'Финансы','HR':'HR','СМК':'СМК','Марк':'Маркетинг'};
   var params = new URLSearchParams(location.search);
   var view = ['kpi','initiatives'].indexOf(params.get('v'))>=0 ? params.get('v') : 'tree';
@@ -372,7 +372,7 @@ var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyBDNTtkJZHRnnaSTI7uSX
     var open = isGoal && (editing || (hasK && openSet[path]));
     var cls = (it.kind||'') + (hasK && !editing ? ' has-k' : '') + (open && hasK ? ' open' : '');
     var h = '<li class="'+cls+'" data-item="'+path+'">'+ed(path+'.fn',it.fn,'span','fn')+
-      '<span class="t">'+ed(path+'.t',it.t,'span','tt')+(it.shared?'<span class="shared" title="Общая метрика КД и РП">⇄</span>':'')+'</span>';
+      '<span class="t">'+ed(path+'.t',it.t,'span','tt')+(it.shared&&(it.kpi||[]).some(function(k){return String(k.n||'').indexOf('⇄')>=0;})?'<span class="shared" title="Общая метрика КД и РП">⇄</span>':'')+'</span>';
     if(editing) h += '<button class="del" data-act="del" data-path="'+path+'" aria-label="Удалить цель">×</button>';
     else if(hasK) h += '<button class="caret" data-act="toggle" data-path="'+path+'" aria-expanded="'+(open?'true':'false')+'" aria-label="Показать KPI">▸</button>';
     else h += '<span></span>';
@@ -500,7 +500,7 @@ var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyBDNTtkJZHRnnaSTI7uSX
       h += '</div></section>';
     });
     h += '</div>';
-    h += '<footer><span>▸ нажмите на цель, чтобы раскрыть её KPI</span><span><b>Р</b> — результирующий KPI · <b>О</b> — опережающий</span><span><b>⇄</b> общая метрика КД и РП: доля сделок, принятых РП без возврата</span><span><i>курсив</i> — метрика-вклад, не отдельная цель</span><span>КД — коммерческий департамент · Марк — маркетинг · РП — реализация проектов, руководители проектов · Вн — внедрение и поддержка · Разр — разработка · DevOps — инфраструктура и DevOps · Прод — продукт · ИИ — искусственный интеллект · МедЭ — медэкспертиза · СМК — система менеджмента качества · ИБ — информационная безопасность · Юр — юридическая функция · Фин — финансы · HR — персонал</span></footer>';
+    h += '<footer><span>▸ нажмите на цель, чтобы раскрыть её KPI</span><span><b>Р</b> — результирующий KPI · <b>О</b> — опережающий</span><span><i>курсив</i> — метрика-вклад, не отдельная цель</span><span>КД — коммерческий департамент · Марк — маркетинг · РП — реализация проектов, руководители проектов · Вн — внедрение и поддержка · Разр — разработка · DevOps — инфраструктура и DevOps · Прод — продукт · ИИ — искусственный интеллект · МедЭ — медэкспертиза · СМК — система менеджмента качества · ИБ — информационная безопасность · Юр — юридическая функция · Фин — финансы · HR — персонал</span></footer>';
     root.innerHTML = h;
     root.classList.toggle('editing', editing);
   }
